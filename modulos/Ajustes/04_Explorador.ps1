@@ -40,12 +40,23 @@
             }
             # Ocultar del panel de navegacion: System.IsPinnedToNamespaceTree = 0 en el CLSID del usuario.
             # Sin las clases del usuario cargadas (UsrClass.dat), se deja para su primer inicio de sesion.
+            # Con $Con32 tambien la vista de 32 bits (Wow6432Node), que usan los dialogos Abrir/Guardar
+            # de los programas de 32 bits; con las clases cargadas, solo si el CLSID esta registrado ahi.
             $ocultarClsid = {
-                param([string]$Clsid, [string]$RunOnce)
+                param([string]$Clsid, [string]$RunOnce, [bool]$Con32)
                 if ($P.Clases) {
-                    return (Set-RegValor -Ruta "$($P.Clases)\CLSID\$Clsid" -Nombre 'System.IsPinnedToNamespaceTree' -Valor 0)
+                    $r = Set-RegValor -Ruta "$($P.Clases)\CLSID\$Clsid" -Nombre 'System.IsPinnedToNamespaceTree' -Valor 0
+                    $wow = "$($P.Clases)\Wow6432Node\CLSID\$Clsid"
+                    if ($Con32 -and (Test-Path $wow)) {
+                        $r = (Set-RegValor -Ruta $wow -Nombre 'System.IsPinnedToNamespaceTree' -Valor 0) -and $r
+                    }
+                    return $r
                 }
-                return (Set-RunOnce $P.HKCU $RunOnce "reg.exe add `"HKCU\Software\Classes\CLSID\$Clsid`" /v System.IsPinnedToNamespaceTree /t REG_DWORD /d 0 /f")
+                $r = Set-RunOnce $P.HKCU $RunOnce "reg.exe add `"HKCU\Software\Classes\CLSID\$Clsid`" /v System.IsPinnedToNamespaceTree /t REG_DWORD /d 0 /f"
+                if ($Con32) {
+                    $r = (Set-RunOnce $P.HKCU "$($RunOnce)_32" "reg.exe add `"HKCU\Software\Classes\Wow6432Node\CLSID\$Clsid`" /v System.IsPinnedToNamespaceTree /t REG_DWORD /d 0 /f") -and $r
+                }
+                return $r
             }
             if ($Cfg.OcultarOneDriveNavegacion) {
                 # OneDrive personal (CLSID fijo) y cuentas de trabajo o escuela (un CLSID por cuenta,
@@ -58,11 +69,11 @@
                 }
                 foreach ($id in @($ids | Select-Object -Unique)) {
                     $nombreRun = if ($id -eq '{018D5C66-4533-4307-9B53-224DE2ED1FE6}') { 'WMUD_OneDrive' } else { "WMUD_OneDrive_$($id.Trim('{}').Substring(0, 8))" }
-                    $ok = (& $ocultarClsid $id $nombreRun) -and $ok
+                    $ok = (& $ocultarClsid $id $nombreRun $true) -and $ok
                 }
             }
             if ($Cfg.OcultarGaleriaNavegacion) {
-                $ok = (& $ocultarClsid '{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' 'WMUD_Galeria') -and $ok
+                $ok = (& $ocultarClsid '{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}' 'WMUD_Galeria' $false) -and $ok
             }
             if ($ok -and -not (Test-Simulacion)) { Write-Ok "Explorador y barra de tareas: $($P.Nombre)" }
         }

@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.1.1 — 2026-11-30
+
+### Módulos
+- **Ajustes 04 Explorador**: `OcultarOneDriveNavegacion` también oculta OneDrive en la vista de 32 bits del registro (`Wow6432Node`). Sin esto seguía apareciendo en los diálogos Abrir/Guardar de los programas de 32 bits, y a veces en el propio panel del Explorador.
+
 ## 1.1.0 — 2026-11-23
 
 ### Proyecto
