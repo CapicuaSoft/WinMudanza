@@ -122,5 +122,6 @@
         QuitarAbrirTerminal = $true                # "Abrir en Terminal" (Windows Terminal)
         QuitarGitGui        = $true                # "Open Git GUI here"
         QuitarGitBash       = $true                # "Open Git Bash here"
+        QuitarVisualStudio  = $true                # "Abrir con Visual Studio" (Visual Studio 2022/2026, no VS Code)
     }
 }

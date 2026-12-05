@@ -50,6 +50,7 @@ WinMudanza/
         param($Ctx)                     # $Ctx.Raiz, .DirConfig, .Simular, .Accion, .Version, .Seleccion
         $datos = [ordered]@{ ... }
         Write-Psd1 -Ruta (Join-Path $Ctx.DirConfig 'mimodulo.psd1') -Datos $datos -Cabecera @('Explicacion de campos')
+        # Write-Psd1 no reescribe el archivo si no cambia (conserva su fecha); para otros textos, Write-TextoSiCambia
     }
     Aplicar = {
         param($Ctx)

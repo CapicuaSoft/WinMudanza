@@ -1,4 +1,13 @@
-# Cambios
+﻿# Cambios
+
+## 1.2.0 — 2026-12-04
+
+### Acciones
+- **Extraer**: si un archivo de configuración (`config\*.psd1`, `paquetes_no_reinstalables.txt`) ya existe y su contenido no cambia, no se reescribe y conserva su fecha. La fecha y hora de extracción de la cabecera no cuenta como cambio.
+
+### Módulos
+- **Usuarios**: extrae la imagen de cada cuenta (locales y Microsoft) a `config\usuarios\<usuario>\` y la restaura en el equipo nuevo si la cuenta aún no tiene imagen. Campo `Imagen` en `usuarios.psd1`.
+- **Menus**: `QuitarVisualStudio` oculta (sin borrar) «Abrir con Visual Studio» de Visual Studio 2022/2026 (verbo `AnyCode`). VS Code no se toca.
 
 ## 1.1.1 — 2026-11-30
 

@@ -5,14 +5,15 @@
 #   Everything -> "Buscar con Everything..." en carpetas y fondo de carpeta
 #   WinMerge   -> registra su extension del Explorador (Comparar)
 #   Sourcetree -> "Abrir en Sourcetree" en carpetas y fondo de carpeta (SourceTree.exe -f <carpeta>)
-# Y oculta (sin borrar) los que se elijan: "Abrir en Terminal", "Open Git GUI here", "Open Git Bash here".
+# Y oculta (sin borrar) los que se elijan: "Abrir en Terminal", "Open Git GUI here", "Open Git Bash here"
+# y "Abrir con Visual Studio" (Visual Studio 2022/2026, no VS Code).
 # Solo anade el menu si el programa esta instalado. Va despues de Paquetes (Git y Terminal ya instalados).
 # No tiene Extraer: se activa en config\ajustes.psd1, seccion Menus.
 # Programa instalado para todos -> HKLM; instalado solo para el usuario -> HKCU de ese usuario.
 
 @{
     Nombre        = 'Menus'
-    Descripcion   = 'Menus contextuales de Claude, VS Code, Everything, WinMerge y Sourcetree; quita Terminal y Git'
+    Descripcion   = 'Menus contextuales de Claude, VS Code, Everything, WinMerge y Sourcetree; quita Terminal, Git y Visual Studio'
     Orden         = 46
     DependeDe     = @('Paquetes')
     ArchivoConfig = $null
@@ -190,15 +191,17 @@
             }
         }
 
-        # "Open Git GUI here" (git_gui) y "Open Git Bash here" (git_shell): LegacyDisable en cada verbo que exista.
-        # Git para todos -> HKLM; Git por usuario -> Classes de cada perfil.
-        $verbosGit = @()
-        if ($cfg.QuitarGitGui)  { $verbosGit += @{ Clave = 'git_gui';   Texto = 'Open Git GUI here' } }
-        if ($cfg.QuitarGitBash) { $verbosGit += @{ Clave = 'git_shell'; Texto = 'Open Git Bash here' } }
-        if ($verbosGit.Count -gt 0) {
+        # "Open Git GUI here" (git_gui), "Open Git Bash here" (git_shell) y "Abrir con Visual Studio"
+        # (AnyCode, de VSLauncher.exe de Visual Studio 2022/2026): LegacyDisable en cada verbo que exista.
+        # Para todos -> HKLM; por usuario -> Classes de cada perfil.
+        $verbosOcultar = @()
+        if ($cfg.QuitarGitGui)       { $verbosOcultar += @{ Clave = 'git_gui';   Texto = 'Open Git GUI here';       Programa = 'Git' } }
+        if ($cfg.QuitarGitBash)      { $verbosOcultar += @{ Clave = 'git_shell'; Texto = 'Open Git Bash here';      Programa = 'Git' } }
+        if ($cfg.QuitarVisualStudio) { $verbosOcultar += @{ Clave = 'AnyCode';   Texto = 'Abrir con Visual Studio'; Programa = 'Visual Studio' } }
+        if ($verbosOcultar.Count -gt 0) {
             $hay = @{}
-            function Hide-VerbosGit([string]$Raiz, [string]$Donde) {
-                foreach ($v in $verbosGit) {
+            function Hide-Verbos([string]$Raiz, [string]$Donde) {
+                foreach ($v in $verbosOcultar) {
                     foreach ($clase in 'Directory', 'Directory\Background', 'Drive', 'LibraryFolder\background') {
                         $ruta = "$Raiz\$clase\shell\$($v.Clave)"
                         if (-not (Test-Path -LiteralPath $ruta)) { continue }
@@ -210,13 +213,13 @@
                     }
                 }
             }
-            Hide-VerbosGit 'HKLM:\SOFTWARE\Classes' 'todos'
+            Hide-Verbos 'HKLM:\SOFTWARE\Classes' 'todos'
             Invoke-EnPerfiles {
                 param($P)
-                if ($P.Clases) { Hide-VerbosGit $P.Clases $P.Nombre }
+                if ($P.Clases) { Hide-Verbos $P.Clases $P.Nombre }
             }
-            foreach ($v in $verbosGit) {
-                if (-not $hay[$v.Clave]) { Write-Omitido "$($v.Texto): no existe (Git no esta instalado)" }
+            foreach ($v in $verbosOcultar) {
+                if (-not $hay[$v.Clave]) { Write-Omitido "$($v.Texto): no existe ($($v.Programa) no esta instalado)" }
             }
         }
 

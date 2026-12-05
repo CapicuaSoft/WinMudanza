@@ -3,6 +3,9 @@
 # - Las cuentas Microsoft no se pueden crear por script: quedan como pendientes. Si ya existen
 #   en el equipo destino (alguien inicio sesion con ellas) se les asignan sus grupos.
 # - Los grupos se guardan con su SID cuando son de Windows, para funcionar en cualquier idioma.
+# - Imagen de la cuenta: Windows la guarda en C:\Users\Public\AccountPictures\<SID>\{GUID}-ImageNNN.jpg
+#   (un archivo por tamano) y la apunta en HKLM\...\AccountPicture\Users\<SID>\ImageNNN. Se copia a
+#   config\usuarios\<usuario>\ImageNNN.jpg y se restaura con el SID nuevo solo si la cuenta no tiene imagen.
 
 @{
     Nombre        = 'Usuarios'
@@ -16,6 +19,27 @@
         # RID de cuentas integradas: 500 Administrador, 501 Invitado, 503 DefaultAccount, 504 WDAGUtilityAccount
         $integradas = '-(500|501|503|504)$'
         $sistema = @('WsiAccount', 'defaultuser0', 'defaultuser100000')
+
+        # Imagen de la cuenta: copia sus tamanos a config\usuarios\<usuario>\ImageNNN.jpg
+        $dirImg = Join-Path $Ctx.DirConfig 'usuarios'
+        if (Test-Path -LiteralPath $dirImg) { Remove-Item -LiteralPath $dirImg -Recurse -Force }
+        function Save-ImagenCuenta($Usuario) {
+            $clave = Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$($Usuario.SID.Value)" -ErrorAction SilentlyContinue
+            if (-not $clave) { return $false }
+            $dest = Join-Path $dirImg $Usuario.Name
+            $n = 0
+            foreach ($p in @($clave.PSObject.Properties | Where-Object { $_.Name -match '^Image\d+$' })) {
+                $f = [string]$p.Value
+                if (-not $f -or -not (Test-Path -LiteralPath $f)) { continue }
+                if (-not (Test-Path -LiteralPath $dest)) { New-Item -ItemType Directory -Path $dest -Force | Out-Null }
+                $copia = Join-Path $dest ($p.Name + [IO.Path]::GetExtension($f))
+                Copy-Item -LiteralPath $f -Destination $copia -Force
+                # Windows las marca ocultas y de sistema: en config\ se dejan visibles
+                (Get-Item -LiteralPath $copia -Force).Attributes = 'Normal'
+                $n++
+            }
+            return ($n -gt 0)
+        }
 
         # Miembros de cada grupo local (via ADSI: evita el fallo de Get-LocalGroupMember con SID huerfanos)
         $miembros = @{}
@@ -44,9 +68,13 @@
             if ($miembros.ContainsKey($u.Name)) { $susGrupos = @($miembros[$u.Name]) }
             foreach ($g in $susGrupos) { $gruposUsados[$g] = $true }
 
+            $imagen = Save-ImagenCuenta $u
+            $txtImg = ''
+            if ($imagen) { $txtImg = ', con imagen' }
+
             if ([string]$u.PrincipalSource -eq 'MicrosoftAccount') {
-                $cuentasMs += [ordered]@{ Nombre = $u.Name; NombreCompleto = [string]$u.FullName; Grupos = $susGrupos }
-                Write-Aviso "$($u.Name): cuenta Microsoft -> quedara como pendiente manual (grupos: $($susGrupos -join ', '))"
+                $cuentasMs += [ordered]@{ Nombre = $u.Name; NombreCompleto = [string]$u.FullName; Grupos = $susGrupos; Imagen = $imagen }
+                Write-Aviso "$($u.Name): cuenta Microsoft -> quedara como pendiente manual (grupos: $($susGrupos -join ', ')$txtImg)"
                 continue
             }
             $usuarios += [ordered]@{
@@ -57,8 +85,9 @@
                 PasswordNuncaExpira = ($null -eq $u.PasswordExpires)
                 Activo             = [bool]$u.Enabled
                 Grupos             = $susGrupos
+                Imagen             = $imagen
             }
-            Write-Ok ("{0} (local) grupos: {1}" -f $u.Name, ($susGrupos -join ', '))
+            Write-Ok ("{0} (local) grupos: {1}{2}" -f $u.Name, ($susGrupos -join ', '), $txtImg)
         }
 
         # SID de los grupos usados (solo los integrados de Windows, S-1-5-32-*, son portables)
@@ -84,6 +113,8 @@
             'CuentasMicrosoft: no se pueden crear por script. Inicia sesion con su email en el equipo'
             '  nuevo y vuelve a ejecutar Usuarios para asignarles sus grupos.'
             'GruposSid: SID de los grupos de Windows, para encontrarlos en cualquier idioma. No editar.'
+            'Imagen: imagen de la cuenta, en config\usuarios\<usuario>\. Se pone solo si la cuenta no tiene'
+            '  ya una; Imagen = $false para no ponerla.'
             ''
             'ATENCION: este archivo contiene contrasenas en texto plano. No lo compartas.'
         )
@@ -114,6 +145,47 @@
             $g = Get-LocalGroup -Name $Nombre -ErrorAction SilentlyContinue
             if ($g) { return $g.Name }
             return $null
+        }
+
+        # Imagen de la cuenta: se copia con el SID de este equipo, solo si la cuenta no tiene una
+        $dirImg = Join-Path $Ctx.DirConfig 'usuarios'
+        function Set-ImagenCuenta([string]$Usuario) {
+            $origen = Join-Path $dirImg $Usuario
+            $imgs = @(Get-ChildItem -LiteralPath $origen -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -match '^Image\d+$' })
+            if ($imgs.Count -eq 0) { Write-Aviso "${Usuario}: no esta su imagen de cuenta en $origen"; return }
+            $cuenta = Get-LocalUser -Name $Usuario -ErrorAction SilentlyContinue
+            if (-not $cuenta) {
+                # Solo en simulacion: el usuario aun no se ha creado
+                if (Test-Simulacion) { Write-Simulado "${Usuario}: imagen de la cuenta" }
+                return
+            }
+            $sid = $cuenta.SID.Value
+            $clave = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$sid"
+            $mayor = $imgs | Sort-Object { [int]($_.BaseName -replace '\D') } | Select-Object -Last 1
+            $actual = Get-ItemProperty -LiteralPath $clave -ErrorAction SilentlyContinue
+            if ($actual) {
+                $f = [string]$actual.($mayor.BaseName)
+                if ($f -and (Test-Path -LiteralPath $f)) {
+                    if ((Get-FileHash -LiteralPath $f).Hash -eq (Get-FileHash -LiteralPath $mayor.FullName).Hash) {
+                        Write-Omitido "${Usuario}: ya tiene su imagen de cuenta"
+                    } else {
+                        Write-Omitido "${Usuario}: ya tiene otra imagen de cuenta (no se cambia)"
+                    }
+                    return
+                }
+            }
+            $dirPub = Join-Path $env:PUBLIC "AccountPictures\$sid"
+            $guid = [guid]::NewGuid().ToString('B').ToUpper()
+            $ok = Invoke-Cambio "${Usuario}: imagen de la cuenta ($($imgs.Count) tamanos)" {
+                if (-not (Test-Path -LiteralPath $dirPub)) { New-Item -ItemType Directory -Path $dirPub -Force -ErrorAction Stop | Out-Null }
+                foreach ($i in $imgs) {
+                    $d = Join-Path $dirPub "$guid-$($i.Name)"
+                    Copy-Item -LiteralPath $i.FullName -Destination $d -Force -ErrorAction Stop
+                    (Get-Item -LiteralPath $d -Force).Attributes = 'Hidden, System, Archive'   # como las deja Windows
+                }
+            }
+            if (-not $ok) { return }
+            foreach ($i in $imgs) { $null = Set-RegValor -Ruta $clave -Nombre $i.BaseName -Valor (Join-Path $dirPub "$guid-$($i.Name)") -Tipo String }
         }
 
         function Set-Grupos([string]$Usuario, [string[]]$Grupos) {
@@ -174,6 +246,7 @@
                 if (-not $creado) { continue }
             }
             Set-Grupos $u.Nombre $u.Grupos
+            if ($u.Imagen) { Set-ImagenCuenta $u.Nombre }
         }
 
         foreach ($ms in @($cfg.CuentasMicrosoft)) {
@@ -181,6 +254,7 @@
             if (Get-LocalUser -Name $ms.Nombre -ErrorAction SilentlyContinue) {
                 Write-Info "$($ms.Nombre) (cuenta Microsoft) ya existe en este equipo: se ajustan sus grupos"
                 Set-Grupos $ms.Nombre $ms.Grupos
+                if ($ms.Imagen) { Set-ImagenCuenta $ms.Nombre }
             } else {
                 Add-Pendiente ("Cuenta Microsoft '{0}': inicia sesion con su email y vuelve a ejecutar -Solo Usuarios,Carpetas,Compartidas,Ajustes,Navegadores,Outlook,Tareas,Inicio (grupos: {1})" -f $ms.Nombre, ($ms.Grupos -join ', '))
             }

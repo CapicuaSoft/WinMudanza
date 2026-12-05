@@ -7,6 +7,8 @@
 # CuentasMicrosoft: no se pueden crear por script. Inicia sesion con su email en el equipo
 #   nuevo y vuelve a ejecutar Usuarios para asignarles sus grupos.
 # GruposSid: SID de los grupos de Windows, para encontrarlos en cualquier idioma. No editar.
+# Imagen: imagen de la cuenta, en config\usuarios\<usuario>\. Se pone solo si la cuenta no tiene
+#   ya una; Imagen = $false para no ponerla.
 
 @{
     Usuarios = @(
@@ -21,6 +23,7 @@
                 'Administradores'
                 'Usuarios'
             )
+            Imagen = $true
         }
         @{
             Nombre = 'salon'
@@ -41,6 +44,7 @@
             Grupos = @(
                 'Usuarios'
             )
+            Imagen = $true
         }
     )
     GruposSid = @{

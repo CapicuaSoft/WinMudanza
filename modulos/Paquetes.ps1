@@ -39,7 +39,7 @@
                     "- 'requiere un contrato de licencia': SI esta en paquetes.psd1; winget lo instala aceptando la licencia."
                     ''
                 )
-                [IO.File]::WriteAllLines($rutaTxt, [string[]]($cab + $noDisponibles), (New-Object System.Text.UTF8Encoding $true))
+                $null = Write-TextoSiCambia -Ruta $rutaTxt -Texto (((@($cab) + $noDisponibles) -join "`r`n") + "`r`n")
                 Write-Aviso "$($noDisponibles.Count) mensajes de winget (programas que no reinstalara, licencias...) -> $rutaTxt"
             }
         } else {
@@ -159,7 +159,17 @@
             PowerShell = [ordered]@{ Activo = $true; Paquetes = $psmod }
         }
         $ruta = Join-Path $Ctx.DirConfig 'paquetes.psd1'
-        Write-Psd1 -Ruta $ruta -Datos $datos -Cabecera @(
+        # Las sugerencias se insertan antes de comparar con el archivo existente (si no cambia, no se toca)
+        $insertar = {
+            param($texto)
+            if ($sugeridos.Count -eq 0) { return $texto }
+            $m = [regex]::Match($texto, "(?m)^([ ]*)'$marca'(?=\r?$)")
+            if (-not $m.Success) { return $texto }
+            $ind = $m.Groups[1].Value
+            $lineas = ($sugeridos | ForEach-Object { $ind + $_ }) -join "`r`n"
+            return $texto.Remove($m.Index, $m.Length).Insert($m.Index, $lineas)
+        }.GetNewClosure()
+        Write-Psd1 -Ruta $ruta -Datos $datos -Transformar $insertar -Cabecera @(
             "Paquetes extraidos de $env:COMPUTERNAME el $(Get-Date -Format 'yyyy-MM-dd HH:mm'):"
             ''
             'Activo = $false desactiva un gestor completo.'
@@ -174,16 +184,6 @@
             'Orden al aplicar: Winget -> Npm -> Pip -> DotnetTool -> PowerShell'
             '(winget instala Node, Python o .NET si estan en su lista, y luego se usan).'
         )
-        if ($sugeridos.Count -gt 0) {
-            $texto = [IO.File]::ReadAllText($ruta, [Text.Encoding]::UTF8)
-            $m = [regex]::Match($texto, "(?m)^([ ]*)'$marca'(?=\r?$)")
-            if ($m.Success) {
-                $ind = $m.Groups[1].Value
-                $lineas = ($sugeridos | ForEach-Object { $ind + $_ }) -join "`r`n"
-                $texto = $texto.Remove($m.Index, $m.Length).Insert($m.Index, $lineas)
-                [IO.File]::WriteAllText($ruta, $texto, (New-Object System.Text.UTF8Encoding $true))
-            }
-        }
         Write-Info "-> $ruta"
     }
 

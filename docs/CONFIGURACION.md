@@ -1,4 +1,4 @@
-# Archivos de configuración
+﻿# Archivos de configuración
 
 Todos los archivos son `.psd1` (formato de datos de PowerShell):
 
@@ -17,6 +17,8 @@ Todos están en `config\`:
 |---|---|---|
 | `perfil.psd1`, `ajustes.psd1` | Se editan a mano | Sí |
 | El resto (`usuarios.psd1`, `paquetes.psd1`, `steam\`…) | Extraer | No (datos del equipo y contraseñas) |
+
+Al volver a extraer, un `.psd1` cuyo contenido no ha cambiado no se reescribe y conserva su fecha (la fecha de extracción de la cabecera no cuenta).
 
 `-DirConfig` cambia solo la carpeta de lo extraído; `perfil.psd1` y `ajustes.psd1` se leen siempre de `config\`.
 
@@ -141,6 +143,7 @@ La usa el módulo **Menus**, que se ejecuta después de Paquetes. Cada menú se 
 | `Sourcetree` | «Abrir en Sourcetree» en carpetas: abre el repositorio en Sourcetree. |
 | `QuitarAbrirTerminal` | Oculta «Abrir en Terminal» (Windows Terminal) para todos los usuarios. |
 | `QuitarGitGui`, `QuitarGitBash` | Ocultan «Open Git GUI here» y «Open Git Bash here». |
+| `QuitarVisualStudio` | Oculta «Abrir con Visual Studio» (Visual Studio 2022/2026; no afecta a «Abrir con Code»). |
 
 ---
 
@@ -184,7 +187,8 @@ La usa el módulo **Menus**, que se ejecuta después de Paquetes. Cada menú se 
 | `Usuarios[].PasswordNuncaExpira` | La contraseña no caduca. |
 | `Usuarios[].Activo` | `$false` crea la cuenta deshabilitada. |
 | `Usuarios[].Grupos` | Grupos locales a los que pertenece. |
-| `CuentasMicrosoft[]` | Cuentas que inician sesión con email: no se crean, quedan como pendientes. Si ya existen en el equipo, se les asignan sus grupos. |
+| `Usuarios[].Imagen`, `CuentasMicrosoft[].Imagen` | `$true` si se extrajo la imagen de la cuenta (en `config\usuarios\<usuario>\`). Se pone solo si la cuenta aún no tiene imagen. `$false` = no ponerla. |
+| `CuentasMicrosoft[]` | Cuentas que inician sesión con email: no se crean, quedan como pendientes. Si ya existen en el equipo, se les asignan sus grupos y su imagen. |
 | `GruposSid` | SID de los grupos de Windows (para encontrarlos en otro idioma). No editar. |
 
 Si un usuario ya existe, **no se cambia su contraseña**; solo se añaden los grupos que falten.

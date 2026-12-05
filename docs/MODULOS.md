@@ -1,4 +1,4 @@
-# Módulos
+﻿# Módulos
 
 Orden de ejecución al aplicar: **Ajustes → Wifi → Características → Usuarios → Carpetas → Compartidas → Unidades de red → Impresoras → Hosts → Paquetes → Office → Menús → Entorno → Desarrollo → UniGetUI → Navegadores → Outlook → Tareas → Inicio → Steam**.
 
@@ -71,8 +71,10 @@ Módulo `Caracteristicas`: las de *Activar o desactivar las características de 
 
 ## Usuarios
 
-**Extrae:** usuarios locales (nombre, nombre completo, descripción, activo, caducidad de contraseña, grupos). Omite cuentas del sistema (Administrador integrado, Invitado, DefaultAccount, WDAGUtilityAccount, WsiAccount).
-**Aplica:** crea los usuarios que no existan y añade los grupos que falten.
+**Extrae:** usuarios locales (nombre, nombre completo, descripción, activo, caducidad de contraseña, grupos) y la **imagen de la cuenta** de cada usuario, también de las cuentas Microsoft. Omite cuentas del sistema (Administrador integrado, Invitado, DefaultAccount, WDAGUtilityAccount, WsiAccount).
+**Aplica:** crea los usuarios que no existan, añade los grupos que falten y pone la imagen de la cuenta si aún no tiene una.
+
+**Imagen de la cuenta:** Windows guarda cada tamaño en `C:\Users\Public\AccountPictures\<SID>\{GUID}-ImageNNN.jpg` y los apunta en `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\<SID>` (valores `Image32` … `Image1080`). Extraer copia los archivos a `config\usuarios\<usuario>\ImageNNN.jpg`; Aplicar los copia con el SID de la cuenta en el equipo nuevo y escribe esos valores. Si la cuenta ya tiene otra imagen (por ejemplo, la que sincroniza una cuenta Microsoft) no se cambia.
 
 **Limitaciones:**
 - **Windows no permite extraer contraseñas.** Hay que escribirlas en `usuarios.psd1`; un usuario con `'CAMBIAR'` no se crea (error).
@@ -229,6 +231,7 @@ También **oculta** (sin borrar nada) los menús que se elijan. Se hace aquí, d
 |---|---|
 | **Abrir en Terminal** (`QuitarAbrirTerminal`) | Bloquea la extensión del Explorador de Windows Terminal: valor `{9F156763-7844-4DC4-B2B1-901F640F5155}` en `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked` (todos los usuarios) |
 | **Open Git GUI here** (`QuitarGitGui`), **Open Git Bash here** (`QuitarGitBash`) | Valor `LegacyDisable` en los verbos `git_gui` y `git_shell` de `Directory`, `Directory\Background`, `Drive` y `LibraryFolder\background`, en `HKLM` (Git para todos) y en las clases de cada perfil (Git por usuario) |
+| **Abrir con Visual Studio** (`QuitarVisualStudio`) | Igual, en el verbo `AnyCode` (lo crea `VSLauncher.exe` de Visual Studio 2022/2026 en `Directory` y `Directory\Background`). Visual Studio Code no se toca |
 
 Para volver a mostrarlos, borra ese valor. Si una actualización de Git los vuelve a crear, ejecuta `-Solo Menus`.
 
