@@ -9,7 +9,33 @@ function Get-RutasInicio {
         Taskband      = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband'
         IconosSistema = 'Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel'
         Posiciones    = 'Software\Microsoft\Windows\Shell\Bags\1\Desktop'
+        Escritorios   = 'Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops'
     }
+}
+
+# ---- Escritorios virtuales ----
+# El Explorador guarda la lista en VirtualDesktopIDs (16 bytes por GUID, en orden; no existe si solo
+# hay uno) y el nombre de cada uno en Desktops\{GUID}\Name (no existe si no se ha renombrado).
+# Al iniciar, el Explorador crea los escritorios de esa lista.
+
+# GUIDs de los escritorios de un perfil (vacio si solo tiene el escritorio inicial)
+function Get-EscritoriosIds([string]$HKCU) {
+    $clave = "$HKCU\$((Get-RutasInicio).Escritorios)"
+    $v = (Get-ItemProperty -LiteralPath $clave -Name VirtualDesktopIDs -ErrorAction SilentlyContinue).VirtualDesktopIDs
+    $ids = @()
+    if ($v -is [byte[]]) {
+        for ($i = 0; $i + 16 -le $v.Length; $i += 16) { $ids += New-Object Guid (, [byte[]]$v[$i..($i + 15)]) }
+    }
+    return $ids
+}
+
+# Nombres de los escritorios de un perfil, en orden ('' = nombre por defecto, "Escritorio N")
+function Get-EscritoriosNombres([string]$HKCU) {
+    $clave = "$HKCU\$((Get-RutasInicio).Escritorios)"
+    return @(Get-EscritoriosIds $HKCU | ForEach-Object {
+        $n = (Get-ItemProperty -LiteralPath "$clave\Desktops\{$($_.ToString().ToUpper())}" -Name Name -ErrorAction SilentlyContinue).Name
+        if ($n) { [string]$n } else { '' }
+    })
 }
 
 # Extensiones de acceso directo que se copian del escritorio (no documentos)
@@ -192,4 +218,4 @@ function Test-AncladoExiste([string]$Ruta, $P) {
 }
 
 Export-ModuleMember -Function Get-RutasInicio, Test-EsAcceso, Get-EscritorioPerfil, Export-RegValores, Import-RegValores,
-    Get-AncladosExplorador, Test-AncladoExiste
+    Get-AncladosExplorador, Test-AncladoExiste, Get-EscritoriosIds, Get-EscritoriosNombres

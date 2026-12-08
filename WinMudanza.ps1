@@ -94,7 +94,7 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $Raiz = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Version = '1.2.0'
+$Version = '1.3.0'
 $UrlProyecto = 'https://github.com/CapicuaSoft/WinMudanza'
 $UrlDonativo = 'https://paypal.me/jbautistamartin'
 $TareaContinuar = 'WinMudanza-Continuar'

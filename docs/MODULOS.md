@@ -1,6 +1,6 @@
 ﻿# Módulos
 
-Orden de ejecución al aplicar: **Ajustes → Wifi → Características → Usuarios → Carpetas → Compartidas → Unidades de red → Impresoras → Hosts → Paquetes → Office → Menús → Entorno → Desarrollo → UniGetUI → Navegadores → Outlook → Tareas → Inicio → Steam**.
+Orden de ejecución al aplicar: **Ajustes → Wifi → Características → Usuarios → Carpetas → Compartidas → Unidades de red → Impresoras → Hosts → Paquetes → Office → Menús → Entorno → Desarrollo → Notepad++ → UniGetUI → Navegadores → Outlook → Tareas → Inicio → Steam**.
 
 Los módulos que tienen bloque `Revisar` (Usuarios, Carpetas, Compartidas, Outlook, Tareas, Steam) participan en la **revisión antes de formatear** (`-Accion Revisar` y al final de Extraer).
 
@@ -262,6 +262,7 @@ Para volver a mostrarlos, borra ese valor. Si una actualización de Git los vuel
 | Git | `%USERPROFILE%\.gitconfig` |
 | SSH | `%USERPROFILE%\.ssh` (incluye claves privadas **en claro**) |
 | npm | `%USERPROFILE%\.npmrc` (puede tener tokens) |
+| NuGet | `%APPDATA%\NuGet\NuGet.Config` (orígenes de paquetes; puede tener credenciales) y `%APPDATA%\NuGet\config\` |
 | WSL | `%USERPROFILE%\.wslconfig` |
 | PowerShell 5.1 / 7 | `Documentos\WindowsPowerShell\*profile.ps1`, `Documentos\PowerShell\*profile.ps1` |
 | Windows Terminal | `settings.json` (versión normal, Preview y sin empaquetar) |
@@ -269,7 +270,21 @@ Para volver a mostrarlos, borra ese valor. Si una actualización de Git los vuel
 
 **Aplica:** copia cada archivo a su ruta en el perfil del usuario que ejecuta. Si el destino existe y es distinto, guarda antes `<archivo>.wmud.bak`; si es igual, lo salta. A las claves SSH privadas les quita la herencia de permisos y deja solo al usuario (OpenSSH las rechaza si otros pueden leerlas).
 
-**Limitaciones:** solo el usuario que ejecuta. Las extensiones de VS Code no se copian (instálalas con winget o con la sincronización de VS Code).
+**Limitaciones:** solo el usuario que ejecuta. Las extensiones de VS Code no se copian (instálalas con winget o con la sincronización de VS Code). El `NuGet.Config` se copia entero: si el equipo nuevo ya tiene uno distinto (por ejemplo, el que crea Visual Studio), se sustituye y el anterior queda como `.wmud.bak`.
+
+---
+
+## NotepadPP
+
+**Extrae:**
+- Los **complementos** (plugins) instalados en la carpeta `plugins\` de Notepad++ (las carpetas `<Nombre>\<Nombre>.dll`), salvo los que trae el instalador (`mimeTools`, `NppConverter`, `NppExport`), a `config\notepadpp\plugins\`. Notepad++ se busca en el registro (`HKLM\SOFTWARE\Notepad++`) y en `Archivos de programa`.
+- La **configuración de los complementos** del usuario que ejecuta (`%APPDATA%\Notepad++\plugins\config`) a `config\notepadpp\config\`.
+
+**Aplica:** copia a `plugins\` de Notepad++ los complementos que no estén ya instalados (valen para todos los usuarios) y la configuración al usuario que ejecuta (si un archivo existe y es distinto, guarda antes `.wmud.bak`). Si Notepad++ está abierto avisa y no hace nada (no cargaría los complementos y al cerrarse reescribiría su configuración).
+
+**Depende de:** Paquetes (Notepad++ se instala con winget). Si no está instalado, queda como pendiente.
+
+**Limitaciones:** un complemento de otra arquitectura que la de Notepad++ (32/64 bits, ARM) no se copia: queda pendiente instalarlo desde *Plugins > Plugins Admin*. No se actualizan los complementos que ya estén instalados. La configuración general de Notepad++ (`config.xml`, temas, atajos) no se traslada.
 
 ---
 
@@ -343,6 +358,7 @@ Outlook clásico (Microsoft 365 / Office 2016 o posterior). Windows no permite t
 - **Barra de tareas:** los accesos de `AppData\Roaming\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar` y la clave del registro `Explorer\Taskband`, que guarda su orden.
 - **Explorador:** las carpetas ancladas a **Acceso rápido** y los archivos en **Favoritos** (Windows 11), en su orden. Se leen de las listas de saltos de `AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations` (`f01b4d95cf55d32a…` y `5f7b5f1e01b83767…`), así que también se extraen los de otros usuarios. Se guardan como rutas editables: las carpetas conocidas como `shell:Downloads`, `shell:Personal`…, lo del perfil con `%USERPROFILE%`. Extraer avisa de cuántos están en C:.
 - **Escritorio:** los accesos directos (`.lnk`, `.url`) del escritorio del usuario y del escritorio público (todos los usuarios), qué iconos de Windows se muestran (Este equipo, Papelera, Red, Panel de control, carpeta del usuario) y la posición de los iconos (`Shell\Bags\1\Desktop`). Los documentos y carpetas del escritorio **no** se copian: Extraer avisa si los hay. Si el escritorio está fuera del perfil (por ejemplo en `D:`, con el módulo Carpetas) o en OneDrive, ya se conserva allí y no se copia.
+- **Escritorios virtuales** (Win+Tab), si tiene más de uno: cuántos hay, en orden, y su nombre si se ha renombrado. Se leen de `Explorer\VirtualDesktops` (`VirtualDesktopIDs` y `Desktops\{GUID}\Name`). El fondo de cada escritorio no se guarda.
 - **Al iniciar sesión:** los accesos de la carpeta Inicio del menú Inicio (`shell:startup`), y también los de la carpeta común de todos los usuarios (`shell:common startup`).
 
 Se guarda en `config\inicio\<usuario>\` (`MenuInicio`, `BarraTareas`, `Escritorio`, `AlIniciar`) y `config\inicio\_Comun\` (`Escritorio`, `AlIniciar`).
@@ -351,6 +367,7 @@ Se guarda en `config\inicio\<usuario>\` (`MenuInicio`, `BarraTareas`, `Escritori
 - Menú Inicio, barra de tareas, anclados del Explorador, iconos de Windows del escritorio y posición de los iconos se restauran **una sola vez por usuario** (queda marcado en `HKCU\Software\WinMudanza\Inicio`), para no deshacer lo que el usuario cambie después. El `start2.bin` anterior se guarda como `start2.bin.wmud.bak`.
 - Si es el usuario que ejecuta WinMudanza, se reinicia su Explorador para que se vea el cambio. Los demás lo verán al iniciar sesión.
 - Del escritorio y de la carpeta Inicio solo se copian los accesos que falten.
+- **Escritorios virtuales:** una vez por usuario, se crean los que falten hasta tener los de la configuración y se pone el nombre a los que no tengan. Se escriben en `VirtualDesktopIDs` y el Explorador los crea al arrancar: al iniciar sesión, o al reiniciarlo si es el usuario que ejecuta. Si el usuario ya tiene esos escritorios no se toca nada.
 - **Anclados del Explorador:** se desanclan los que tenga el usuario (los de Windows: Escritorio, Documentos, Imágenes…) y se anclan los de la configuración en su orden, con el Shell (`modulos\Inicio\Anclar-Explorador.ps1`). El Shell solo cambia los anclados de su propia sesión: para el usuario que ejecuta WinMudanza se hace al momento; para los demás se copia el script a su `AppData\Local\WinMudanza\` y se programa con **RunOnce** al iniciar sesión (resultado en `Anclados.log`). Los que no existen se avisan y se saltan.
 
 **Depende de:** Usuarios, Paquetes (los programas anclados deben estar instalados) y Carpetas (dónde está el escritorio).

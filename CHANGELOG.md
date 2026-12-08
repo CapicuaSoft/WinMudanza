@@ -1,5 +1,12 @@
 ﻿# Cambios
 
+## 1.3.0 — 2026-12-07
+
+### Módulos
+- **Inicio**: guarda los escritorios virtuales de cada usuario (cuántos y su nombre) y, una vez por usuario, crea los que falten y les pone nombre. Campo `Escritorios` en `inicio.psd1`.
+- **Desarrollo**: guarda los orígenes de paquetes de NuGet (`%APPDATA%\NuGet\NuGet.Config` y `%APPDATA%\NuGet\config\`).
+- **NotepadPP** (nuevo): complementos de Notepad++ que no trae el instalador y su configuración (`notepadpp.psd1` y `config\notepadpp\`). Copia los que falten; avisa si Notepad++ no está instalado o está abierto, o si un complemento es de otra arquitectura.
+
 ## 1.2.0 — 2026-12-04
 
 ### Acciones

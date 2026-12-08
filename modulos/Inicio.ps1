@@ -11,14 +11,16 @@
 #   Escritorio    -> accesos (.lnk/.url) del escritorio del usuario y del publico,
 #                    HideDesktopIcons\NewStartPanel (Este equipo, Papelera...) y Shell\Bags\1\Desktop
 #   Al iniciar    -> carpeta Startup del usuario (y la comun de todos los usuarios)
-# - Aplicar: menu Inicio, barra de tareas, Explorador, iconos de Windows y posiciones se restauran UNA vez por
+#   Escritorios   -> escritorios virtuales: Explorer\VirtualDesktops (VirtualDesktopIDs y Desktops\{GUID}\Name);
+#                    el Explorador los crea al arrancar (al iniciar sesion, o al reiniciarlo en la sesion que ejecuta)
+# - Aplicar: menu Inicio, barra de tareas, Explorador, iconos de Windows, posiciones y escritorios virtuales se restauran UNA vez por
 #   usuario (se marca en HKCU\Software\WinMudanza\Inicio) para no deshacer lo que cambie despues.
 #   De los accesos del escritorio y de la carpeta Inicio solo se copian los que falten.
 #   Un usuario con sesion abierta que no sea el que ejecuta se salta (su Explorador lo sobrescribiria).
 
 @{
     Nombre        = 'Inicio'
-    Descripcion   = 'Menu Inicio, barra de tareas, anclados del Explorador, escritorio y programas al iniciar sesion'
+    Descripcion   = 'Menu Inicio, barra de tareas, anclados del Explorador, escritorio, escritorios virtuales y programas al iniciar sesion'
     Orden         = 58
     DependeDe     = @('Usuarios', 'Paquetes', 'Carpetas')
     ArchivoConfig = 'inicio.psd1'
@@ -45,7 +47,7 @@
             $destU = Join-Path $dirBase $P.Nombre
             $u = [ordered]@{
                 Usuario = $P.Nombre; MenuInicio = $false; BarraTareas = @(); Taskband = [ordered]@{}
-                AccesoRapido = @(); Favoritos = @(); Escritorio = @(); IconosSistema = [ordered]@{}; Posiciones = [ordered]@{}; AlIniciar = @()
+                AccesoRapido = @(); Favoritos = @(); Escritorio = @(); IconosSistema = [ordered]@{}; Posiciones = [ordered]@{}; Escritorios = @(); AlIniciar = @()
             }
 
             # Menu Inicio
@@ -91,13 +93,21 @@
             $u.Posiciones = Export-RegValores "$($P.HKCU)\$($rutas.Posiciones)"
             if ($u.IconosSistema.Count -gt 0 -or $u.Posiciones.Count -gt 0) { Write-Ok "$($P.Nombre): iconos de Windows y posiciones del escritorio" }
 
+            # Escritorios virtuales (solo si tiene mas de uno)
+            $vd = @(Get-EscritoriosNombres $P.HKCU)
+            if ($vd.Count -gt 1) {
+                $u.Escritorios = $vd
+                $i = 0
+                Write-Ok "$($P.Nombre): $($vd.Count) escritorios virtuales ($(($vd | ForEach-Object { $i++; if ($_) { $_ } else { "Escritorio $i" } }) -join ', '))"
+            }
+
             # Al iniciar sesion
             $ini = @(Get-ChildItem -LiteralPath (Join-Path $P.Ruta $rutas.AlIniciar) -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'desktop.ini' })
             if ($ini.Count -gt 0) {
                 $u.AlIniciar = Copy-AConfig $ini (Join-Path $destU 'AlIniciar')
                 Write-Ok "$($P.Nombre): al iniciar sesion: $(Get-Nombres $ini)"
             }
-            if ($u.MenuInicio -or $u.BarraTareas.Count -gt 0 -or $u.AccesoRapido.Count -gt 0 -or $u.Favoritos.Count -gt 0 -or $u.Escritorio.Count -gt 0 -or $u.IconosSistema.Count -gt 0 -or $u.Posiciones.Count -gt 0 -or $u.AlIniciar.Count -gt 0) {
+            if ($u.MenuInicio -or $u.BarraTareas.Count -gt 0 -or $u.AccesoRapido.Count -gt 0 -or $u.Favoritos.Count -gt 0 -or $u.Escritorio.Count -gt 0 -or $u.IconosSistema.Count -gt 0 -or $u.Posiciones.Count -gt 0 -or $u.Escritorios.Count -gt 0 -or $u.AlIniciar.Count -gt 0) {
                 [void]$usuarios.Add($u)
             }
         }
@@ -119,7 +129,9 @@
             'MenuInicio = $false, BarraTareas = @() o Posiciones = @{} para no restaurarlos a ese usuario.'
             'AccesoRapido (carpetas) y Favoritos (archivos): anclados del Explorador, en orden; editables.'
             '  shell:Downloads = carpeta conocida del usuario; @() = no tocar los de ese usuario.'
-            'Menu Inicio, barra, Explorador, iconos de Windows y posiciones se restauran una sola vez por usuario;'
+            'Escritorios: escritorios virtuales en orden (nombre, o '''' = "Escritorio N"); @() = no crear ninguno.'
+            '  Se crean los que falten y se nombran los que no tengan nombre.'
+            'Menu Inicio, barra, Explorador, iconos de Windows, posiciones y escritorios se restauran una sola vez por usuario;'
             'de Escritorio y AlIniciar se copian los accesos que falten.'
             'Taskband, IconosSistema, Posiciones: valores del registro (binarios en base64). No editar.'
         )
@@ -169,12 +181,15 @@
             $tocaExp = $hayExp -and -not ($hecho -and $hecho.Explorador)
             if ($hayExp -and -not $tocaExp) { Write-Omitido "$($P.Nombre): anclados del Explorador ya restaurados por WinMudanza" }
             $tocaEsc = ($u.IconosSistema.Count -gt 0 -or $u.Posiciones.Count -gt 0) -and -not ($hecho -and $hecho.Escritorio)
+            $vdQuiere = @($u.Escritorios | ForEach-Object { [string]$_ })
+            $tocaVd = ($vdQuiere.Count -gt 1) -and -not ($hecho -and $hecho.Escritorios)
+            if ($vdQuiere.Count -gt 1 -and -not $tocaVd) { Write-Omitido "$($P.Nombre): escritorios virtuales ya restaurados por WinMudanza" }
             if ($u.MenuInicio -and -not $tocaMenu) { Write-Omitido "$($P.Nombre): menu Inicio ya restaurado por WinMudanza" }
             if (@($u.BarraTareas).Count -gt 0 -and -not $tocaBarra) { Write-Omitido "$($P.Nombre): barra de tareas ya restaurada por WinMudanza" }
             if (($u.IconosSistema.Count -gt 0 -or $u.Posiciones.Count -gt 0) -and -not $tocaEsc) { Write-Omitido "$($P.Nombre): iconos del escritorio ya restaurados por WinMudanza" }
-            if (($tocaMenu -or $tocaBarra -or $tocaEsc) -and $conSesion -and -not $esYo) {
+            if (($tocaMenu -or $tocaBarra -or $tocaEsc -or $tocaVd) -and $conSesion -and -not $esYo) {
                 Write-Aviso "$($P.Nombre) tiene la sesion abierta: cierra su sesion y vuelve a ejecutar -Solo Inicio (su Explorador sobrescribiria el menu, la barra y el escritorio)"
-                $tocaMenu = $false; $tocaBarra = $false; $tocaEsc = $false
+                $tocaMenu = $false; $tocaBarra = $false; $tocaEsc = $false; $tocaVd = $false
             }
 
             if ($tocaMenu) {
@@ -256,6 +271,36 @@
                 }
             }
 
+            # ---- Escritorios virtuales: se anaden los que falten y se nombran los que no tengan nombre ----
+            if ($tocaVd) {
+                $claveVd = "$($P.HKCU)\$($rutas.Escritorios)"
+                $ids = @(Get-EscritoriosIds $P.HKCU)
+                $nombres = @(Get-EscritoriosNombres $P.HKCU)
+                $ok = $true
+                $nuevos = 0
+                if ($ids.Count -lt $vdQuiere.Count) {
+                    # Sin lista, el escritorio inicial no tiene GUID guardado: se sustituye (no guarda nada)
+                    while ($ids.Count -lt $vdQuiere.Count) { $ids += [Guid]::NewGuid(); $nuevos++ }
+                    $bytes = [byte[]]@($ids | ForEach-Object { $_.ToByteArray() })
+                    $ok = Set-RegValor -Ruta $claveVd -Nombre 'VirtualDesktopIDs' -Valor $bytes -Tipo Binary
+                }
+                $renombrados = @()
+                for ($i = 0; $ok -and $i -lt $vdQuiere.Count; $i++) {
+                    if (-not $vdQuiere[$i] -or ($i -lt $nombres.Count -and $nombres[$i])) { continue }
+                    $g = '{' + $ids[$i].ToString().ToUpper() + '}'
+                    if (Set-RegValor -Ruta "$claveVd\Desktops\$g" -Nombre 'Name' -Valor $vdQuiere[$i] -Tipo String) { $renombrados += $vdQuiere[$i] } else { $ok = $false }
+                }
+                if ($nuevos -eq 0 -and $renombrados.Count -eq 0) {
+                    Write-Omitido "$($P.Nombre): ya tiene $($ids.Count) escritorios virtuales"
+                } elseif ($ok -and -not (Test-Simulacion)) {
+                    Write-Ok "$($P.Nombre): escritorios virtuales ($($ids.Count); nuevos: $nuevos$(if ($renombrados.Count) { "; nombres: $($renombrados -join ', ')" }))"
+                }
+                if ($ok -and ($nuevos -gt 0 -or $renombrados.Count -gt 0)) {
+                    $null = Set-RegValor -Ruta $marca -Nombre 'Escritorios' -Valor 1
+                    if ($esYo) { $estadoInicio.Reiniciar = $true }
+                }
+            }
+
             # ---- Al iniciar sesion: los que falten ----
             if (@($u.AlIniciar).Count -gt 0) {
                 Copy-Faltan (Join-Path $origenU 'AlIniciar') (Join-Path $P.Ruta $rutas.AlIniciar) "$($P.Nombre): al iniciar sesion"
@@ -272,7 +317,7 @@
         if ($estadoInicio.Reiniciar) {
             # Solo el Explorador de esta sesion (Windows lo vuelve a abrir solo). Se cierra a la fuerza
             # para que no guarde encima las posiciones de los iconos que tiene ahora.
-            $null = Invoke-Cambio 'Reiniciar el Explorador (menu Inicio, barra de tareas y escritorio)' {
+            $null = Invoke-Cambio 'Reiniciar el Explorador (menu Inicio, barra de tareas, escritorio y escritorios virtuales)' {
                 $sesion = (Get-Process -Id $PID).SessionId
                 Get-Process -Name explorer -ErrorAction Stop | Where-Object { $_.SessionId -eq $sesion } | Stop-Process -Force -ErrorAction Stop
             }

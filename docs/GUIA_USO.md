@@ -143,7 +143,7 @@ Al elegir 1, 4, 5 o 6 se muestra la lista de módulos marcada según `perfil.psd
 | `-SinConfirmar` | No pregunta nada: ni confirmación, ni contraseñas (los usuarios en `'CAMBIAR'` darán error), ni reiniciar. |
 | `-SinReiniciar` | Aplica todos los módulos seguidos aunque alguno necesite reiniciar. |
 
-Módulos: `Ajustes`, `Wifi`, `Caracteristicas`, `Usuarios`, `Carpetas`, `Compartidas`, `UnidadesRed`, `Impresoras`, `Hosts`, `Paquetes`, `Office`, `Menus`, `Entorno`, `Desarrollo`, `UniGetUI`, `Navegadores`, `Outlook`, `Tareas`, `Inicio`, `Steam`.
+Módulos: `Ajustes`, `Wifi`, `Caracteristicas`, `Usuarios`, `Carpetas`, `Compartidas`, `UnidadesRed`, `Impresoras`, `Hosts`, `Paquetes`, `Office`, `Menus`, `Entorno`, `Desarrollo`, `NotepadPP`, `UniGetUI`, `Navegadores`, `Outlook`, `Tareas`, `Inicio`, `Steam`.
 
 Ejemplos:
 

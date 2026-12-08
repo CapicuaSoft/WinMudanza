@@ -39,11 +39,12 @@
         Office          = @{ Extraer = $true;  Aplicar = $true }   # Microsoft 365 / Office con la Office Deployment Tool
         Menus           = @{ Extraer = $false; Aplicar = $true }   # menus contextuales de Claude, VS Code, Everything, WinMerge (en ajustes.psd1)
         Entorno         = @{ Extraer = $true;  Aplicar = $true }   # variables de entorno y PATH personalizados
-        Desarrollo      = @{ Extraer = $true;  Aplicar = $true }   # .gitconfig, .ssh, perfil de PowerShell, Terminal, VS Code
+        Desarrollo      = @{ Extraer = $true;  Aplicar = $true }   # .gitconfig, .ssh, NuGet, perfil de PowerShell, Terminal, VS Code
+        NotepadPP       = @{ Extraer = $true;  Aplicar = $true }   # complementos (plugins) de Notepad++ y su configuracion
         Navegadores     = @{ Extraer = $true;  Aplicar = $true }   # favoritos de Edge, Chrome, Brave, Vivaldi, Opera, Firefox
         Outlook         = @{ Extraer = $true;  Aplicar = $true }   # firmas; cuentas de correo y .pst como pendientes
         Tareas          = @{ Extraer = $true;  Aplicar = $true }   # tareas programadas de CarpetasTareas
-        Inicio          = @{ Extraer = $true;  Aplicar = $true }   # menu Inicio, barra de tareas y programas al iniciar sesion
+        Inicio          = @{ Extraer = $true;  Aplicar = $true }   # menu Inicio, barra de tareas, escritorios virtuales y programas al iniciar sesion
         UniGetUI        = @{ Extraer = $true;  Aplicar = $true }   # configuracion de UniGetUI
         Steam           = @{ Extraer = $true;  Aplicar = $true }   # imagenes, juegos no-Steam, colecciones, opciones
     }

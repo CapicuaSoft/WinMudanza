@@ -1,5 +1,5 @@
 ﻿# Modulo Desarrollo: archivos de configuracion de herramientas del usuario que ejecuta.
-#   .gitconfig, claves .ssh, .npmrc, .wslconfig, perfiles de PowerShell (5.1 y 7),
+#   .gitconfig, claves .ssh, .npmrc, origenes de NuGet (NuGet.Config), .wslconfig, perfiles de PowerShell (5.1 y 7),
 #   Windows Terminal y VS Code (settings, atajos y fragmentos).
 # - Extraer copia los que existan a config\desarrollo\ (las claves SSH privadas van EN CLARO).
 # - Aplicar los copia al perfil del usuario que ejecuta; si un archivo ya existe y es distinto,
@@ -8,7 +8,7 @@
 
 @{
     Nombre        = 'Desarrollo'
-    Descripcion   = '.gitconfig, .ssh, perfil PowerShell, Terminal, VS Code'
+    Descripcion   = '.gitconfig, .ssh, NuGet, perfil PowerShell, Terminal, VS Code'
     Orden         = 48
     DependeDe     = @()
     ArchivoConfig = 'desarrollo.psd1'
@@ -23,6 +23,8 @@
             @{ N = 'Git'; R = '%USERPROFILE%\.gitconfig' }
             @{ N = 'SSH'; R = '%USERPROFILE%\.ssh' }
             @{ N = 'npm'; R = '%USERPROFILE%\.npmrc' }
+            @{ N = 'NuGet'; R = '%APPDATA%\NuGet\NuGet.Config' }
+            @{ N = 'NuGet'; R = '%APPDATA%\NuGet\config' }
             @{ N = 'WSL'; R = '%USERPROFILE%\.wslconfig' }
             @{ N = 'PowerShell 5.1'; R = '{Documentos}\WindowsPowerShell\Microsoft.PowerShell_profile.ps1' }
             @{ N = 'PowerShell 5.1'; R = '{Documentos}\WindowsPowerShell\profile.ps1' }
@@ -66,7 +68,7 @@
             '  Ruta admite %USERPROFILE%, %APPDATA%, %LOCALAPPDATA%... y {Documentos} (carpeta Documentos).'
             '  Se copia al usuario que ejecute WinMudanza. Si el destino existe y es distinto se guarda .wmud.bak.'
             '  Comenta (#) o borra los que no quieras.'
-            'ATENCION: config\desarrollo\ puede contener claves SSH privadas y tokens (.npmrc). No lo compartas.'
+            'ATENCION: config\desarrollo\ puede contener claves SSH privadas y tokens (.npmrc, NuGet.Config). No lo compartas.'
         )
         Write-Info "-> $ruta"
     }

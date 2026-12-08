@@ -61,7 +61,7 @@ Además, `perfil.psd1` tiene:
 | `ContinuarTrasReinicio` | `$true`: si un módulo necesita reiniciar, Aplicar se detiene, programa la tarea `WinMudanza-Continuar` y sigue al volver a iniciar sesión. `$false`: aplica todo seguido y deja el reinicio como pendiente. |
 | `CarpetasTareas` | Carpetas del Programador de tareas que guarda y restaura el módulo Tareas. Por defecto `@('\Personal\')`. |
 
-Otros módulos en `Modulos`: `Wifi`, `Carpetas`, `UnidadesRed`, `Impresoras`, `Hosts`, `Menus` (sin Extraer), `Entorno`, `Desarrollo`, `Navegadores`, `Outlook`, `Tareas`, `Inicio`.
+Otros módulos en `Modulos`: `Wifi`, `Carpetas`, `UnidadesRed`, `Impresoras`, `Hosts`, `Menus` (sin Extraer), `Entorno`, `Desarrollo`, `NotepadPP`, `Navegadores`, `Outlook`, `Tareas`, `Inicio`.
 
 ---
 
@@ -286,6 +286,7 @@ otas.txt')
             Escritorio  = @('Absolum Demo.url')
             IconosSistema = @{ ... }   # iconos de Windows visibles (no editar)
             Posiciones  = @{ ... }     # posición de los iconos (no editar)
+            Escritorios = @('Personal', 'Tareas', '')   # escritorios virtuales
             AlIniciar   = @('Password Safe.lnk')
         }
     )
@@ -304,11 +305,12 @@ otas.txt')
 | `Escritorio` | Accesos directos del escritorio del usuario; se copian los que falten. |
 | `IconosSistema` | Iconos de Windows que se muestran en el escritorio (registro, no editar). `@{}` para no restaurarlos. |
 | `Posiciones` | Posición de los iconos del escritorio (registro, no editar). `@{}` para no restaurarla. |
+| `Escritorios` | Escritorios virtuales, en orden: su nombre, o `''` para el nombre por defecto («Escritorio N»). Se crean los que falten y se nombran los que no tengan nombre. `@()` para no crear ninguno. |
 | `AlIniciar` | Accesos de la carpeta Inicio del usuario; se copian los que falten. |
 | `AlIniciarComun` | Accesos de la carpeta Inicio común (todos los usuarios). |
 | `EscritorioComun` | Accesos del escritorio público (todos los usuarios). |
 
-Los archivos están en `config\inicio\<usuario>\` (`MenuInicio`, `BarraTareas`, `Escritorio`, `AlIniciar`) y `config\inicio\_Comun\`. El menú Inicio, la barra, los anclados del Explorador, los iconos de Windows y las posiciones se restauran una sola vez por usuario: para volver a restaurarlos, borra la clave `HKCU\Software\WinMudanza\Inicio` de ese usuario.
+Los archivos están en `config\inicio\<usuario>\` (`MenuInicio`, `BarraTareas`, `Escritorio`, `AlIniciar`) y `config\inicio\_Comun\`. El menú Inicio, la barra, los anclados del Explorador, los iconos de Windows, las posiciones y los escritorios virtuales se restauran una sola vez por usuario: para volver a restaurarlos, borra la clave `HKCU\Software\WinMudanza\Inicio` de ese usuario.
 
 ---
 
@@ -447,6 +449,23 @@ Equivale al `configuration.xml` de la Office Deployment Tool; el módulo lo gene
 - `Archivo`: copia guardada en `config\desarrollo\` (archivo o carpeta).
 - `Ruta`: destino; admite `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`… y `{Documentos}` (la carpeta Documentos, aunque esté en OneDrive).
 - Para añadir otros archivos de forma permanente, amplía la lista de candidatos en `modulos\Desarrollo.ps1`.
+- Los orígenes de NuGet van en el elemento `NuGet` (`%APPDATA%\NuGet\NuGet.Config`); si tienen credenciales, van en claro.
+
+---
+
+## `config\notepadpp.psd1` + `config\notepadpp\`
+
+```powershell
+@{
+    Plugins       = @('ComparePlus', 'JSTool')
+    Configuracion = $true
+}
+```
+
+| Campo | Descripción |
+|---|---|
+| `Plugins` | Complementos guardados en `config\notepadpp\plugins\<Nombre>\`. Se copian a la carpeta `plugins\` de Notepad++ si no están ya. Borra los que no quieras. |
+| `Configuracion` | `$true`: copiar `config\notepadpp\config\` a `%APPDATA%\Notepad++\plugins\config` del usuario que ejecuta. |
 
 ---
 

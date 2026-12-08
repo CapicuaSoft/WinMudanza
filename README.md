@@ -54,12 +54,13 @@ Las contraseñas de los usuarios locales se piden por pantalla al aplicar (o pue
 | **Office** | Producto, idioma, canal y apps excluidas de Microsoft 365 | Lo instala en silencio con la herramienta oficial de Microsoft |
 | **Menus** | — (se configura en `config\ajustes.psd1`) | Menús contextuales que winget no añade: «Abrir en Claude», «Abrir con Code», Everything, WinMerge, Sourcetree; oculta «Abrir en Terminal» y los de Git |
 | **Entorno** | Variables de entorno y PATH personalizados | Crea las que falten |
-| **Desarrollo** | `.gitconfig`, `.ssh`, perfil de PowerShell, Windows Terminal, VS Code | Los restaura |
+| **Desarrollo** | `.gitconfig`, `.ssh`, orígenes de NuGet, perfil de PowerShell, Windows Terminal, VS Code | Los restaura |
+| **NotepadPP** | Complementos (plugins) de Notepad++ y su configuración | Copia los que falten |
 | **Navegadores** | Favoritos de Edge, Chrome, Brave, Vivaldi, Opera y Firefox de cada usuario | Los restaura si el navegador no tiene; si no, deja un HTML para importar |
 | **Outlook** | Cuentas de correo, archivos `.pst` y firmas de Outlook clásico | Copia las firmas; las cuentas quedan como pendientes (solo piden email) |
 | **Tareas** | Tareas programadas de la carpeta `\Personal\` del Programador de tareas | Registra las que falten |
 | **UniGetUI** | Gestores activos, opciones, opciones de instalación | Las aplica a todos los usuarios |
-| **Inicio** | Anclados del menú Inicio, de la barra de tareas y del Explorador (Acceso rápido y Favoritos), iconos del escritorio y programas de la carpeta Inicio | Los restaura una vez por usuario |
+| **Inicio** | Anclados del menú Inicio, de la barra de tareas y del Explorador (Acceso rápido y Favoritos), iconos del escritorio, escritorios virtuales y programas de la carpeta Inicio | Los restaura una vez por usuario |
 | **Steam** | Imágenes, juegos no-Steam, colecciones, opciones de lanzamiento | Las restaura (Steam se instala a mano) |
 
 Detalle de cada uno en [docs/MODULOS.md](docs/MODULOS.md).

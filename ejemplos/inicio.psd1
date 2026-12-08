@@ -5,6 +5,7 @@
 # AccesoRapido (carpetas) y Favoritos (archivos): anclados del Explorador, en orden; editables.
 #   shell:Downloads = carpeta conocida del usuario; @() = no tocar los de ese usuario.
 # Menu Inicio y barra de tareas se restauran una sola vez por usuario; de AlIniciar se copian los que falten.
+# Escritorios: escritorios virtuales en orden ('' = "Escritorio N"); se crean los que falten, una vez por usuario.
 # Taskband: registro de la barra de tareas (binario en base64). No editar.
 
 @{
@@ -19,6 +20,7 @@
             Escritorio  = @()
             IconosSistema = @{}
             Posiciones  = @{}
+            Escritorios = @('', 'Trabajo', 'Juegos')
             AlIniciar   = @()
         }
     )
